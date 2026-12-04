@@ -71,6 +71,21 @@
             android:text="@string/orientation_hint"
             android:textAppearance="@android:style/TextAppearance.DeviceDefault.Small" />
 
+        <TextView
+            style="@style/Label"
+            android:text="@string/trim_end" />
+
+        <Spinner
+            android:id="@+id/trim_end"
+            style="@style/Field" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:alpha="0.6"
+            android:text="@string/trim_end_hint"
+            android:textAppearance="@android:style/TextAppearance.DeviceDefault.Small" />
+
         <Switch
             android:id="@+id/audio"
             android:layout_width="match_parent"

@@ -76,6 +76,14 @@ class MainActivity : Activity() {
             settings = settings.copy(audioBitrateKbps = RecordSettings.AUDIO_BITRATE_OPTIONS[it])
         }
 
+        bind(
+            R.id.trim_end,
+            RecordSettings.TRIM_END_OPTIONS.map { if (it == 0) "Off" else "Last $it s" },
+            RecordSettings.TRIM_END_OPTIONS.indexOf(settings.trimEndSeconds)
+        ) {
+            settings = settings.copy(trimEndSeconds = RecordSettings.TRIM_END_OPTIONS[it])
+        }
+
         val audioSwitch = findViewById<Switch>(R.id.audio)
         val audioBitrateRow = findViewById<View>(R.id.audio_bitrate_row)
         audioSwitch.isChecked = settings.recordAudio

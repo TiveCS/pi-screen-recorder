@@ -29,6 +29,8 @@ data class RecordSettings(
     val orientation: OrientationMode = OrientationMode.AUTO,
     val recordAudio: Boolean = true,
     val audioBitrateKbps: Int = 128,
+    /** Seconds removed from the end, so pulling down the shade to stop is not in the video. */
+    val trimEndSeconds: Int = 3,
 ) {
     /** Rough output size per minute, in megabytes (VBR, so real files are usually a bit smaller). */
     fun estimatedMbPerMinute(): Double {
@@ -40,6 +42,7 @@ data class RecordSettings(
         val FPS_OPTIONS = listOf(30, 60, 90, 120)
         val VIDEO_BITRATE_OPTIONS = listOf(2, 4, 6, 8, 10, 12, 16, 20, 30)
         val AUDIO_BITRATE_OPTIONS = listOf(96, 128, 192)
+        val TRIM_END_OPTIONS = listOf(0, 1, 2, 3, 4, 5)
 
         private const val PREFS = "record_settings"
 
@@ -54,6 +57,7 @@ data class RecordSettings(
                 orientation = enumOr(p.getString("orientation", null), d.orientation),
                 recordAudio = p.getBoolean("recordAudio", d.recordAudio),
                 audioBitrateKbps = p.getInt("audioBitrateKbps", d.audioBitrateKbps),
+                trimEndSeconds = p.getInt("trimEndSeconds", d.trimEndSeconds),
             )
         }
 
@@ -66,6 +70,7 @@ data class RecordSettings(
                 .putString("orientation", s.orientation.name)
                 .putBoolean("recordAudio", s.recordAudio)
                 .putInt("audioBitrateKbps", s.audioBitrateKbps)
+                .putInt("trimEndSeconds", s.trimEndSeconds)
                 .apply()
         }
 

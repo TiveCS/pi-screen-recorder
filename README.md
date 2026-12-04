@@ -8,7 +8,7 @@ small output files.
 - Adjustable resolution, frame rate and bitrate, with a live "MB per minute" estimate.
 - Portrait and landscape (auto-detected when recording starts, or forced).
 - Records internal audio (Android `AudioPlaybackCapture`), never the microphone.
-- Quick Settings tile to start/stop while in-game.
+- Quick Settings tile to start/stop while in-game; the end of the video is trimmed so pulling down the panel to stop is not recorded.
 - Saves to `Movies/PiRecorder`.
 
 Requires Android 10 or newer (internal-audio capture needs it).
@@ -35,6 +35,10 @@ to 60 Hz while recording avoids that.
 2. Tap **Add Quick Settings tile** (or add "Pi Record" by editing the Quick Settings panel).
 3. Open the game, pull down the notification shade, tap **Pi Record**, then **Start** in the system dialog.
 4. Stop with the tile again or the **Stop** button in the notification.
+
+Stopping means pulling down Control Center or the notification shade, which would normally end up in the video. The
+**Cut the end of the video** setting (3 seconds by default) removes that last part automatically. If you still see the
+panel at the end, raise it; if you stop quickly and lose footage, lower it.
 
 The recording's size and orientation are fixed when it starts. Starting from the tile while the game is open makes
 **Auto** pick the right orientation. If you start from the app's button, choose **Landscape** for landscape games.

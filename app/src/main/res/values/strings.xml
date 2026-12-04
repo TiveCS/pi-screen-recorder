@@ -12,6 +12,8 @@
     <string name="codec">Video codec</string>
     <string name="orientation">Orientation</string>
     <string name="orientation_hint">The video size is fixed when recording starts. Starting from this button? Pick Landscape for landscape games, since Auto would see this portrait screen.</string>
+    <string name="trim_end">Cut the end of the video</string>
+    <string name="trim_end_hint">Removes the moment you pull down Control Center or the notification to stop, so it isn\'t in the video. Raise it if you still see it.</string>
     <string name="audio">Record app / game sound (no microphone)</string>
     <string name="audio_bitrate">Audio bitrate</string>
     <string name="add_tile">Add Quick Settings tile</string>

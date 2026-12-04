@@ -36,7 +36,7 @@ class ScreenRecorder(
     /** What was actually used, after fitting the settings to the device's encoder. */
     data class Info(val width: Int, val height: Int, val fps: Int, val mime: String, val audio: Boolean)
 
-    private val sink = MuxerSink(outputFd, settings.recordAudio)
+    private val sink = MuxerSink(outputFd, settings.recordAudio, settings.trimEndSeconds * 1_000_000L)
     private val callbackThread = HandlerThread("PiRecorderCallbacks").apply { start() }
     private val callbackHandler = Handler(callbackThread.looper)
 
@@ -105,8 +105,12 @@ class ScreenRecorder(
         return Info(w, h, fps, mime, audio).also { info = it }
     }
 
-    /** Stops and finalizes. Blocks until the file is written. Returns true if the file is usable. */
-    fun stop(): Boolean {
+    /**
+     * Stops and finalizes. Blocks until the file is written. Returns true if the file is usable.
+     * [stopRequestedUs] is when the user asked to stop (System.nanoTime() in µs); the configured
+     * "cut end" is measured back from there.
+     */
+    fun stop(stopRequestedUs: Long = System.nanoTime() / 1000): Boolean {
         if (stopping) return false
         stopping = true
 
@@ -124,7 +128,7 @@ class ScreenRecorder(
         try { inputSurface?.release() } catch (_: Exception) {}
         callbackThread.quitSafely()
 
-        return sink.stop()
+        return sink.stop(stopRequestedUs)
     }
 
     // ---------------------------------------------------------------- video

@@ -8,12 +8,18 @@ import java.io.FileDescriptor
 import java.nio.ByteBuffer
 
 /**
- * Thread-safe wrapper around [MediaMuxer]. The muxer can only start once every expected track
- * has been added, so samples that arrive earlier are buffered (copied) until then.
+ * Thread-safe wrapper around [MediaMuxer].
+ *
+ * Every encoded sample is held in memory for [trimEndUs] before it is written. When recording
+ * stops, whatever was captured during that last stretch is dropped, so the moment the user pulls
+ * down the notification shade / Control Center to stop never ends up in the video.
+ * The same queue also holds samples until the muxer can start (all tracks known).
+ *
+ * All timestamps are in microseconds of [System.nanoTime] (the clock both encoders use).
  */
-class MuxerSink(fd: FileDescriptor, expectAudio: Boolean) {
+class MuxerSink(fd: FileDescriptor, expectAudio: Boolean, private val trimEndUs: Long) {
 
-    private class Pending(val video: Boolean, val data: ByteBuffer, val info: MediaCodec.BufferInfo)
+    private class Sample(val video: Boolean, val data: ByteBuffer, val info: MediaCodec.BufferInfo)
 
     private val muxer = MediaMuxer(fd, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     private var expectAudio = expectAudio
@@ -23,9 +29,9 @@ class MuxerSink(fd: FileDescriptor, expectAudio: Boolean) {
     private var stopped = false
     private var lastVideoPts = Long.MIN_VALUE
     private var lastAudioPts = Long.MIN_VALUE
-    private val pending = ArrayList<Pending>()
-    private var pendingBytes = 0L
-    private var firstPendingVideoPts = -1L
+    private var firstVideoPts = -1L
+    private val held = ArrayDeque<Sample>()
+    private var heldBytes = 0L
 
     var videoSamples = 0L
         private set
@@ -57,34 +63,38 @@ class MuxerSink(fd: FileDescriptor, expectAudio: Boolean) {
         if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) return
         if (!video && !expectAudio) return
 
-        if (!started) {
-            if (video) {
-                if (firstPendingVideoPts < 0) firstPendingVideoPts = info.presentationTimeUs
-                // Video is flowing but audio never showed up: record without sound rather than lose video.
-                if (info.presentationTimeUs - firstPendingVideoPts > AUDIO_WAIT_US && expectAudio && audioTrack < 0) {
-                    Log.w(TAG, "no audio format after ${AUDIO_WAIT_US / 1000} ms, continuing without audio")
-                    expectAudio = false
-                    maybeStart()
-                    if (started) {
-                        writeNow(video, buffer, info)
-                        return
-                    }
-                }
-            }
-            if (pendingBytes > MAX_PENDING_BYTES) return
-            val copy = ByteBuffer.allocate(info.size)
-            buffer.position(info.offset)
-            buffer.limit(info.offset + info.size)
-            copy.put(buffer)
-            copy.flip()
-            val ci = MediaCodec.BufferInfo().apply {
-                set(0, info.size, info.presentationTimeUs, info.flags)
-            }
-            pending += Pending(video, copy, ci)
-            pendingBytes += info.size
-            return
+        if (video && firstVideoPts < 0) firstVideoPts = info.presentationTimeUs
+        if (!started && video && expectAudio && audioTrack < 0 &&
+            info.presentationTimeUs - firstVideoPts > AUDIO_WAIT_US
+        ) {
+            // Video is flowing but audio never showed up: record without sound rather than lose video.
+            Log.w(TAG, "no audio format after ${AUDIO_WAIT_US / 1000} ms, continuing without audio")
+            expectAudio = false
+            maybeStart()
         }
-        writeNow(video, buffer, info)
+        if (heldBytes > MAX_HELD_BYTES) {
+            if (!started) return // muxer cannot start; don't grow without bound
+            flushUpTo(Long.MAX_VALUE) // should not happen with sane bitrates; keep memory bounded
+        }
+
+        val copy = ByteBuffer.allocate(info.size)
+        buffer.position(info.offset)
+        buffer.limit(info.offset + info.size)
+        copy.put(buffer)
+        copy.flip()
+        val ci = MediaCodec.BufferInfo().apply { set(0, info.size, info.presentationTimeUs, info.flags) }
+        held.addLast(Sample(video, copy, ci))
+        heldBytes += info.size
+
+        if (started) flushUpTo(System.nanoTime() / 1000 - trimEndUs)
+    }
+
+    private fun flushUpTo(maxPtsUs: Long) {
+        while (held.isNotEmpty() && held.first().info.presentationTimeUs <= maxPtsUs) {
+            val s = held.removeFirst()
+            heldBytes -= s.info.size
+            writeNow(s.video, s.data, s.info)
+        }
     }
 
     private fun writeNow(video: Boolean, buffer: ByteBuffer, info: MediaCodec.BufferInfo) {
@@ -106,14 +116,14 @@ class MuxerSink(fd: FileDescriptor, expectAudio: Boolean) {
         if (expectAudio && audioTrack < 0) return
         muxer.start()
         started = true
-        for (p in pending) writeNow(p.video, p.data, p.info)
-        pending.clear()
-        pendingBytes = 0
     }
 
-    /** Finalizes the file. Returns true if a playable file with at least one video frame was written. */
+    /**
+     * Finalizes the file, dropping everything captured after `stopRequestedUs - trimEndUs`
+     * (but always keeping at least the first second). Returns true if the file is playable.
+     */
     @Synchronized
-    fun stop(): Boolean {
+    fun stop(stopRequestedUs: Long): Boolean {
         if (stopped) return false
         stopped = true
         var ok = false
@@ -124,6 +134,10 @@ class MuxerSink(fd: FileDescriptor, expectAudio: Boolean) {
                 maybeStart()
             }
             if (started) {
+                var cutoff = stopRequestedUs - trimEndUs
+                if (firstVideoPts >= 0) cutoff = maxOf(cutoff, firstVideoPts + MIN_KEEP_US)
+                flushUpTo(cutoff)
+                held.clear()
                 muxer.stop()
                 ok = videoSamples > 0
             }
@@ -137,7 +151,8 @@ class MuxerSink(fd: FileDescriptor, expectAudio: Boolean) {
 
     companion object {
         private const val TAG = "MuxerSink"
-        private const val MAX_PENDING_BYTES = 32L * 1024 * 1024
+        private const val MAX_HELD_BYTES = 64L * 1024 * 1024
         private const val AUDIO_WAIT_US = 2_000_000L
+        private const val MIN_KEEP_US = 1_000_000L
     }
 }

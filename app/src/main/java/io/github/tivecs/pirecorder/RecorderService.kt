@@ -119,12 +119,13 @@ class RecorderService : Service() {
             if (RecorderState.status == RecorderState.Status.IDLE) finish()
             return
         }
+        val stopRequestedUs = System.nanoTime() / 1000
         RecorderState.update(this, RecorderState.Status.SAVING)
         workerHandler.removeCallbacksAndMessages(null)
         workerHandler.post {
             val rec = recorder
             recorder = null
-            val ok = try { rec?.stop() ?: false } catch (e: Exception) { Log.e(TAG, "stop", e); false }
+            val ok = try { rec?.stop(stopRequestedUs) ?: false } catch (e: Exception) { Log.e(TAG, "stop", e); false }
             val uri = outputUri
             if (ok && uri != null) {
                 publishOutput(uri)
