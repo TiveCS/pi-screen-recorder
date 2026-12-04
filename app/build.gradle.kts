@@ -12,8 +12,8 @@ android {
         // Android 10 is the minimum: AudioPlaybackCapture (internal/app audio) needs API 29.
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
     }
 
     signingConfigs {

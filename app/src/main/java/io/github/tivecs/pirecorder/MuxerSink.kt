@@ -36,6 +36,15 @@ class MuxerSink(fd: FileDescriptor, expectAudio: Boolean, private val trimEndUs:
 
     var videoSamples = 0L
         private set
+    private var firstWrittenVideoPts = -1L
+
+    /** Length of the written video in µs (first to last frame). */
+    val videoDurationUs: Long
+        get() = if (videoSamples < 2) 0L else lastVideoPts - firstWrittenVideoPts
+
+    /** Average frames per second actually written to the file. */
+    val averageFps: Double
+        get() = if (videoDurationUs <= 0) 0.0 else (videoSamples - 1) * 1_000_000.0 / videoDurationUs
 
     @Synchronized
     fun addVideoTrack(format: MediaFormat) {
@@ -110,6 +119,7 @@ class MuxerSink(fd: FileDescriptor, expectAudio: Boolean, private val trimEndUs:
         if (video) {
             if (info.presentationTimeUs <= lastVideoPts) return
             lastVideoPts = info.presentationTimeUs
+            if (firstWrittenVideoPts < 0) firstWrittenVideoPts = info.presentationTimeUs
             muxer.writeSampleData(videoTrack, buffer, info)
             videoSamples++
         } else {

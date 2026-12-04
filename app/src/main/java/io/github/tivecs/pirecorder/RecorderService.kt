@@ -128,8 +128,10 @@ class RecorderService : Service() {
             val ok = try { rec?.stop(stopRequestedUs) ?: false } catch (e: Exception) { Log.e(TAG, "stop", e); false }
             val uri = outputUri
             if (ok && uri != null) {
+                val sizeBytes = try { outputPfd?.statSize ?: -1L } catch (_: Exception) { -1L }
+                val summary = savedSummary(rec!!.videoDurationUs, rec.averageFps, sizeBytes)
                 publishOutput(uri)
-                main.post { notifySaved(uri) }
+                main.post { notifySaved(uri, summary) }
             } else {
                 discardOutput()
                 if (rec != null) toast("Recording failed, nothing was saved")
@@ -253,7 +255,23 @@ class RecorderService : Service() {
             .build()
     }
 
-    private fun notifySaved(uri: Uri) {
+    /** e.g. "1:23 · 59.8 fps avg · 62 MB (45 MB/min)". */
+    private fun savedSummary(durationUs: Long, avgFps: Double, sizeBytes: Long): String {
+        val totalSec = durationUs / 1_000_000L
+        val parts = mutableListOf(String.format(Locale.US, "%d:%02d", totalSec / 60, totalSec % 60))
+        if (avgFps > 0) parts += String.format(Locale.US, "%.1f fps avg", avgFps)
+        if (sizeBytes > 0) {
+            val mb = sizeBytes / 1_000_000.0
+            var size = String.format(Locale.US, "%.0f MB", mb)
+            if (durationUs > 10_000_000L) {
+                size += String.format(Locale.US, " (%.0f MB/min)", mb * 60_000_000.0 / durationUs)
+            }
+            parts += size
+        }
+        return parts.joinToString(" · ")
+    }
+
+    private fun notifySaved(uri: Uri, summary: String) {
         ensureChannels()
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -262,8 +280,9 @@ class RecorderService : Service() {
         )
         val n = Notification.Builder(this, CH_SAVED)
             .setSmallIcon(R.drawable.ic_record)
-            .setContentTitle("Recording saved")
-            .setContentText("Movies/$FOLDER · tap to play")
+            .setContentTitle("Recording saved · tap to play")
+            .setContentText(summary)
+            .setStyle(Notification.BigTextStyle().bigText("$summary\nSaved in Movies/$FOLDER"))
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()

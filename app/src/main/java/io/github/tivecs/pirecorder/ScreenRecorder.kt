@@ -202,8 +202,11 @@ class ScreenRecorder(
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
             if (extras) {
                 setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)
-                // Drop frames above the target rate (e.g. a 90/120 Hz panel recorded at 60 fps).
-                setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps.toFloat())
+                // Drop frames above the target rate, but only when the screen is actually faster than it
+                // (e.g. a 90/120 Hz panel recorded at 60 fps). Android's limiter allows only ~2 ms of
+                // timing jitter, so with the screen already at the target rate it can throw away good
+                // frames under load and make the video choppy.
+                if (frameLimiterNeeded(fps)) setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps.toFloat())
                 // When the screen is static, still emit ~10 fps so editors see a regular timeline.
                 setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000L)
                 if (settings.powerSavingEncoder) {
@@ -232,6 +235,16 @@ class ScreenRecorder(
         }
         return codec
     }
+
+    private fun frameLimiterNeeded(fps: Int): Boolean {
+        val refresh = context.getSystemService(DisplayManager::class.java)
+            .getDisplay(Display.DEFAULT_DISPLAY).refreshRate
+        return refresh > fps + 1
+    }
+
+    /** Video length (µs) and average fps actually written; valid after [stop]. */
+    val videoDurationUs: Long get() = sink.videoDurationUs
+    val averageFps: Double get() = sink.averageFps
 
     private fun drainVideo(encoder: MediaCodec) {
         val info = MediaCodec.BufferInfo()
