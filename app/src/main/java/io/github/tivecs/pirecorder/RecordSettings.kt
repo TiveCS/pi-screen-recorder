@@ -2,12 +2,20 @@ package io.github.tivecs.pirecorder
 
 import android.content.Context
 import android.media.MediaFormat
+import kotlin.math.roundToInt
 
 enum class Resolution(val label: String, val shortSide: Int) {
-    NATIVE("Native (screen)", 0),
+    NATIVE("native", 0),
     P1080("1080p", 1080),
     P720("720p", 720),
-    P540("540p", 540),
+    P540("540p", 540);
+
+    /** Video size as (short side, long side) for a screen of the given size, keeping its shape. */
+    fun videoSize(screenShort: Int, screenLong: Int): Pair<Int, Int> {
+        val short = if (shortSide <= 0) screenShort else minOf(shortSide, screenShort)
+        val long = (short.toDouble() * screenLong / screenShort).roundToInt()
+        return (short and 1.inv()) to (long and 1.inv())
+    }
 }
 
 enum class OrientationMode(val label: String) {
@@ -37,6 +45,8 @@ data class RecordSettings(
     /** Seconds removed from the end, so pulling down the shade to stop is not in the video. */
     val trimEndSeconds: Int = 0,
     val captureMode: CaptureMode = CaptureMode.GAME_ONLY,
+    /** Experimental: don't ask the encoder for realtime priority, so it may run at lower clocks. */
+    val powerSavingEncoder: Boolean = false,
 ) {
     /** Rough output size per minute, in megabytes (VBR, so real files are usually a bit smaller). */
     fun estimatedMbPerMinute(): Double {
@@ -65,6 +75,7 @@ data class RecordSettings(
                 audioBitrateKbps = p.getInt("audioBitrateKbps", d.audioBitrateKbps),
                 trimEndSeconds = p.getInt("trimEndSec", d.trimEndSeconds),
                 captureMode = enumOr(p.getString("captureMode", null), d.captureMode),
+                powerSavingEncoder = p.getBoolean("powerSavingEncoder", d.powerSavingEncoder),
             )
         }
 
@@ -79,6 +90,7 @@ data class RecordSettings(
                 .putInt("audioBitrateKbps", s.audioBitrateKbps)
                 .putInt("trimEndSec", s.trimEndSeconds)
                 .putString("captureMode", s.captureMode.name)
+                .putBoolean("powerSavingEncoder", s.powerSavingEncoder)
                 .apply()
         }
 

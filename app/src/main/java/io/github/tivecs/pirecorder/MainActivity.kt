@@ -51,7 +51,12 @@ class MainActivity : Activity() {
         val codecs = if (hevc) Codec.entries else listOf(Codec.AVC)
         if (!hevc && settings.codec == Codec.HEVC) settings = settings.copy(codec = Codec.AVC)
 
-        bind(R.id.resolution, Resolution.entries.map { it.label }, Resolution.entries.indexOf(settings.resolution)) {
+        val (screenShort, screenLong) = screenSize()
+        val resolutionLabels = Resolution.entries.map {
+            val (s, l) = it.videoSize(screenShort, screenLong)
+            "$s × $l (${it.label})"
+        }
+        bind(R.id.resolution, resolutionLabels, Resolution.entries.indexOf(settings.resolution)) {
             settings = settings.copy(resolution = Resolution.entries[it])
         }
         bind(R.id.fps, RecordSettings.FPS_OPTIONS.map { "$it fps" }, RecordSettings.FPS_OPTIONS.indexOf(settings.fps)) {
@@ -91,6 +96,13 @@ class MainActivity : Activity() {
             RecordSettings.TRIM_END_OPTIONS.indexOf(settings.trimEndSeconds)
         ) {
             settings = settings.copy(trimEndSeconds = RecordSettings.TRIM_END_OPTIONS[it])
+        }
+
+        val powerSwitch = findViewById<Switch>(R.id.power_saving)
+        powerSwitch.isChecked = settings.powerSavingEncoder
+        powerSwitch.setOnCheckedChangeListener { _, checked ->
+            settings = settings.copy(powerSavingEncoder = checked)
+            changed()
         }
 
         val audioSwitch = findViewById<Switch>(R.id.audio)
@@ -178,6 +190,14 @@ class MainActivity : Activity() {
                 Toast.makeText(this, R.string.tile_already_added, Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun screenSize(): Pair<Int, Int> {
+        val display = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        val m = DisplayMetrics()
+        display.getRealMetrics(m)
+        return minOf(m.widthPixels, m.heightPixels) to maxOf(m.widthPixels, m.heightPixels)
     }
 
     @Suppress("DEPRECATION")

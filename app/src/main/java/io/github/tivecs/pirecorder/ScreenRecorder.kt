@@ -151,13 +151,8 @@ class ScreenRecorder(
         val nativeShort = minOf(metrics.widthPixels, metrics.heightPixels)
         val nativeLong = maxOf(metrics.widthPixels, metrics.heightPixels)
 
-        val short = if (settings.resolution.shortSide <= 0) nativeShort
-        else minOf(settings.resolution.shortSide, nativeShort)
-        val long = (short.toDouble() * nativeLong / nativeShort).roundToInt()
-
-        val s = even(short)
-        val l = even(long)
-        val dpi = (metrics.densityDpi * short.toDouble() / nativeShort).roundToInt().coerceAtLeast(120)
+        val (s, l) = settings.resolution.videoSize(nativeShort, nativeLong)
+        val dpi = (metrics.densityDpi * s.toDouble() / nativeShort).roundToInt().coerceAtLeast(120)
         return if (landscape) Size(l, s, dpi) else Size(s, l, dpi)
     }
 
@@ -211,7 +206,14 @@ class ScreenRecorder(
                 setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps.toFloat())
                 // When the screen is static, still emit ~10 fps so editors see a regular timeline.
                 setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000L)
-                setInteger(MediaFormat.KEY_PRIORITY, 0) // realtime
+                if (settings.powerSavingEncoder) {
+                    // Best effort instead of realtime: the codec may pick lower clocks. If it can't
+                    // keep up, the *video* skips frames; the game itself is not slowed.
+                    setInteger(MediaFormat.KEY_PRIORITY, 1)
+                    setInteger(MediaFormat.KEY_OPERATING_RATE, fps)
+                } else {
+                    setInteger(MediaFormat.KEY_PRIORITY, 0) // realtime
+                }
                 if (mime == MediaFormat.MIMETYPE_VIDEO_HEVC) {
                     setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.HEVCProfileMain)
                 } else {

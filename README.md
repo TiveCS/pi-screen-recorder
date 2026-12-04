@@ -54,6 +54,18 @@ The recording's size and orientation are fixed when it starts. Starting from the
 The app asks for the "record audio" permission because Android requires it for capturing *app* sound; the microphone
 is never used. Some games block sound capture; their recordings will be silent.
 
+## Lag and heat
+
+Recording makes Android draw every screen refresh a second time (into the recording), at the recording resolution,
+plus hardware video encoding. When the phone gets hot it slows itself down (thermal throttling) and the game can lag.
+What helps most:
+
+- Set the screen to **60 Hz** while recording a 60 fps game (fewer extra redraws, nothing lost).
+- Don't charge while playing; keep the phone cool.
+- Lower resolution means less work (1080 × 2400 is ~78% of the pixels of native 1220 × 2712).
+- **Power saving encoder (experimental)**: stops asking the video encoder for realtime priority so it may run at lower
+  clocks. If it can't keep up, the video skips frames (the game is not slowed). Compare on your phone with it on/off.
+
 ## Building
 
 Needs JDK 17+ and the Android SDK (platform 35).

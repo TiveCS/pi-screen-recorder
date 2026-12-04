@@ -78,6 +78,21 @@
             android:id="@+id/codec"
             style="@style/Field" />
 
+        <Switch
+            android:id="@+id/power_saving"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="48dp"
+            android:text="@string/power_saving" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:alpha="0.6"
+            android:text="@string/power_saving_hint"
+            android:textAppearance="@android:style/TextAppearance.DeviceDefault.Small" />
+
         <TextView
             style="@style/Label"
             android:text="@string/orientation" />

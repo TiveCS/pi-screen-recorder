@@ -10,10 +10,11 @@ import java.nio.ByteBuffer
 /**
  * Thread-safe wrapper around [MediaMuxer].
  *
- * Every encoded sample is held in memory for [trimEndUs] before it is written. When recording
+ * When [trimEndUs] > 0, every encoded sample is held in memory for that long before it is written. When recording
  * stops, whatever was captured during that last stretch is dropped, so the moment the user pulls
  * down the notification shade / Control Center to stop never ends up in the video.
- * The same queue also holds samples until the muxer can start (all tracks known).
+ * The same queue also holds samples until the muxer can start (all tracks known). With no trim,
+ * samples are written directly from the encoder's buffers once the muxer runs.
  *
  * All timestamps are in microseconds of [System.nanoTime] (the clock both encoders use).
  */
@@ -75,6 +76,13 @@ class MuxerSink(fd: FileDescriptor, expectAudio: Boolean, private val trimEndUs:
         if (heldBytes > MAX_HELD_BYTES) {
             if (!started) return // muxer cannot start; don't grow without bound
             flushUpTo(Long.MAX_VALUE) // should not happen with sane bitrates; keep memory bounded
+        }
+
+        if (started && trimEndUs == 0L) {
+            // Nothing to cut: write straight from the encoder's buffer, no copy, no garbage.
+            if (held.isNotEmpty()) flushUpTo(Long.MAX_VALUE)
+            writeNow(video, buffer, info)
+            return
         }
 
         val copy = ByteBuffer.allocate(info.size)
