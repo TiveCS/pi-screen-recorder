@@ -16,6 +16,11 @@ enum class OrientationMode(val label: String) {
     LANDSCAPE("Landscape"),
 }
 
+enum class CaptureMode(val label: String) {
+    GAME_ONLY("Game only (pick the game when starting)"),
+    ENTIRE_SCREEN("Entire screen"),
+}
+
 enum class Codec(val label: String, val mime: String) {
     HEVC("H.265 / HEVC (smaller files)", MediaFormat.MIMETYPE_VIDEO_HEVC),
     AVC("H.264 / AVC (most compatible)", MediaFormat.MIMETYPE_VIDEO_AVC),
@@ -30,7 +35,8 @@ data class RecordSettings(
     val recordAudio: Boolean = true,
     val audioBitrateKbps: Int = 128,
     /** Seconds removed from the end, so pulling down the shade to stop is not in the video. */
-    val trimEndSeconds: Int = 3,
+    val trimEndSeconds: Int = 0,
+    val captureMode: CaptureMode = CaptureMode.GAME_ONLY,
 ) {
     /** Rough output size per minute, in megabytes (VBR, so real files are usually a bit smaller). */
     fun estimatedMbPerMinute(): Double {
@@ -57,7 +63,8 @@ data class RecordSettings(
                 orientation = enumOr(p.getString("orientation", null), d.orientation),
                 recordAudio = p.getBoolean("recordAudio", d.recordAudio),
                 audioBitrateKbps = p.getInt("audioBitrateKbps", d.audioBitrateKbps),
-                trimEndSeconds = p.getInt("trimEndSeconds", d.trimEndSeconds),
+                trimEndSeconds = p.getInt("trimEndSec", d.trimEndSeconds),
+                captureMode = enumOr(p.getString("captureMode", null), d.captureMode),
             )
         }
 
@@ -70,7 +77,8 @@ data class RecordSettings(
                 .putString("orientation", s.orientation.name)
                 .putBoolean("recordAudio", s.recordAudio)
                 .putInt("audioBitrateKbps", s.audioBitrateKbps)
-                .putInt("trimEndSeconds", s.trimEndSeconds)
+                .putInt("trimEndSec", s.trimEndSeconds)
+                .putString("captureMode", s.captureMode.name)
                 .apply()
         }
 

@@ -24,6 +24,28 @@
             android:layout_marginTop="4dp"
             android:alpha="0.7" />
 
+        <LinearLayout
+            android:id="@+id/capture_mode_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Label"
+                android:text="@string/capture_mode" />
+
+            <Spinner
+                android:id="@+id/capture_mode"
+                style="@style/Field" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:alpha="0.6"
+                android:text="@string/capture_mode_hint"
+                android:textAppearance="@android:style/TextAppearance.DeviceDefault.Small" />
+        </LinearLayout>
+
         <TextView
             style="@style/Label"
             android:text="@string/resolution" />

@@ -40,9 +40,15 @@ class ProjectionRequestActivity : Activity() {
 
     private fun requestCapture() {
         val mpm = getSystemService(MediaProjectionManager::class.java)
+        val mode = RecordSettings.load(this).captureMode
         val intent = if (Build.VERSION.SDK_INT >= 34) {
-            // Record the whole screen (skips the "single app" picker on Android 14+).
-            mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+            val config = when (mode) {
+                // Lets the user pick "A single app" (only the game is recorded: the notification
+                // shade, Control Center and other overlays are not in the video) if the phone offers it.
+                CaptureMode.GAME_ONLY -> MediaProjectionConfig.createConfigForUserChoice()
+                CaptureMode.ENTIRE_SCREEN -> MediaProjectionConfig.createConfigForDefaultDisplay()
+            }
+            mpm.createScreenCaptureIntent(config)
         } else {
             mpm.createScreenCaptureIntent()
         }

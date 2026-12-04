@@ -76,6 +76,15 @@ class MainActivity : Activity() {
             settings = settings.copy(audioBitrateKbps = RecordSettings.AUDIO_BITRATE_OPTIONS[it])
         }
 
+        val captureRow = findViewById<View>(R.id.capture_mode_row)
+        if (Build.VERSION.SDK_INT >= 34) {
+            bind(R.id.capture_mode, CaptureMode.entries.map { it.label }, CaptureMode.entries.indexOf(settings.captureMode)) {
+                settings = settings.copy(captureMode = CaptureMode.entries[it])
+            }
+        } else {
+            captureRow.visibility = View.GONE // single-app recording needs Android 14+
+        }
+
         bind(
             R.id.trim_end,
             RecordSettings.TRIM_END_OPTIONS.map { if (it == 0) "Off" else "Last $it s" },

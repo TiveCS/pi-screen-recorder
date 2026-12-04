@@ -6,6 +6,8 @@
     <string name="start">Start recording</string>
     <string name="stop">Stop recording</string>
     <string name="saving">Saving…</string>
+    <string name="capture_mode">What to record</string>
+    <string name="capture_mode_hint">Game only: in the start dialog choose \"A single app\" and pick your game. Only the game and its sound are recorded; pulling down notifications or Control Center is not in the video. If you leave the game, that part is black. If the dialog has no single-app choice, your phone does not support it and the whole screen is recorded.</string>
     <string name="resolution">Resolution</string>
     <string name="fps">Frame rate</string>
     <string name="bitrate">Video bitrate (lower = smaller file)</string>
@@ -13,7 +15,7 @@
     <string name="orientation">Orientation</string>
     <string name="orientation_hint">The video size is fixed when recording starts. Starting from this button? Pick Landscape for landscape games, since Auto would see this portrait screen.</string>
     <string name="trim_end">Cut the end of the video</string>
-    <string name="trim_end_hint">Removes the moment you pull down Control Center or the notification to stop, so it isn\'t in the video. Raise it if you still see it.</string>
+    <string name="trim_end_hint">Only useful when recording the entire screen: removes the last seconds, where you pull down the panel to stop. It also removes any gameplay in those seconds.</string>
     <string name="audio">Record app / game sound (no microphone)</string>
     <string name="audio_bitrate">Audio bitrate</string>
     <string name="add_tile">Add Quick Settings tile</string>
