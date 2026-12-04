@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Adaptive icons must stay in a -v26 folder for aapt to accept them. -->
+    <issue id="ObsoleteSdkInt" severity="ignore" />
+</lint>

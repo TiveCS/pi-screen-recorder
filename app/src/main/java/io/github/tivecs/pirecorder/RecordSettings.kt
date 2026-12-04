@@ -1,0 +1,75 @@
+package io.github.tivecs.pirecorder
+
+import android.content.Context
+import android.media.MediaFormat
+
+enum class Resolution(val label: String, val shortSide: Int) {
+    NATIVE("Native (screen)", 0),
+    P1080("1080p", 1080),
+    P720("720p", 720),
+    P540("540p", 540),
+}
+
+enum class OrientationMode(val label: String) {
+    AUTO("Auto (as screen is when recording starts)"),
+    PORTRAIT("Portrait"),
+    LANDSCAPE("Landscape"),
+}
+
+enum class Codec(val label: String, val mime: String) {
+    HEVC("H.265 / HEVC (smaller files)", MediaFormat.MIMETYPE_VIDEO_HEVC),
+    AVC("H.264 / AVC (most compatible)", MediaFormat.MIMETYPE_VIDEO_AVC),
+}
+
+data class RecordSettings(
+    val resolution: Resolution = Resolution.P1080,
+    val fps: Int = 60,
+    val videoBitrateMbps: Int = 8,
+    val codec: Codec = Codec.HEVC,
+    val orientation: OrientationMode = OrientationMode.AUTO,
+    val recordAudio: Boolean = true,
+    val audioBitrateKbps: Int = 128,
+) {
+    /** Rough output size per minute, in megabytes (VBR, so real files are usually a bit smaller). */
+    fun estimatedMbPerMinute(): Double {
+        val audio = if (recordAudio) audioBitrateKbps / 1000.0 else 0.0
+        return (videoBitrateMbps + audio) * 60.0 / 8.0
+    }
+
+    companion object {
+        val FPS_OPTIONS = listOf(30, 60, 90, 120)
+        val VIDEO_BITRATE_OPTIONS = listOf(2, 4, 6, 8, 10, 12, 16, 20, 30)
+        val AUDIO_BITRATE_OPTIONS = listOf(96, 128, 192)
+
+        private const val PREFS = "record_settings"
+
+        fun load(context: Context): RecordSettings {
+            val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val d = RecordSettings()
+            return RecordSettings(
+                resolution = enumOr(p.getString("resolution", null), d.resolution),
+                fps = p.getInt("fps", d.fps),
+                videoBitrateMbps = p.getInt("videoBitrateMbps", d.videoBitrateMbps),
+                codec = enumOr(p.getString("codec", null), d.codec),
+                orientation = enumOr(p.getString("orientation", null), d.orientation),
+                recordAudio = p.getBoolean("recordAudio", d.recordAudio),
+                audioBitrateKbps = p.getInt("audioBitrateKbps", d.audioBitrateKbps),
+            )
+        }
+
+        fun save(context: Context, s: RecordSettings) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString("resolution", s.resolution.name)
+                .putInt("fps", s.fps)
+                .putInt("videoBitrateMbps", s.videoBitrateMbps)
+                .putString("codec", s.codec.name)
+                .putString("orientation", s.orientation.name)
+                .putBoolean("recordAudio", s.recordAudio)
+                .putInt("audioBitrateKbps", s.audioBitrateKbps)
+                .apply()
+        }
+
+        private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
+            name?.let { n -> enumValues<T>().firstOrNull { it.name == n } } ?: default
+    }
+}

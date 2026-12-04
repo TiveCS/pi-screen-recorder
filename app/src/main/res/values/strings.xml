@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pi Recorder</string>
+    <string name="tile_label">Pi Record</string>
+    <string name="tile_already_added">Tile is already in Quick Settings</string>
+    <string name="start">Start recording</string>
+    <string name="stop">Stop recording</string>
+    <string name="saving">Saving…</string>
+    <string name="resolution">Resolution</string>
+    <string name="fps">Frame rate</string>
+    <string name="bitrate">Video bitrate (lower = smaller file)</string>
+    <string name="codec">Video codec</string>
+    <string name="orientation">Orientation</string>
+    <string name="orientation_hint">The video size is fixed when recording starts. Starting from this button? Pick Landscape for landscape games, since Auto would see this portrait screen.</string>
+    <string name="audio">Record app / game sound (no microphone)</string>
+    <string name="audio_bitrate">Audio bitrate</string>
+    <string name="add_tile">Add Quick Settings tile</string>
+    <string name="estimate">≈ %1$.0f MB per minute (max)</string>
+    <string name="screen_info">Screen: %1$d × %2$d · %3$d Hz now (max %4$d Hz)</string>
+    <string name="tips">Tips\n• Start/stop while in-game from the Quick Settings tile (pull down the notification shade).\n• Auto orientation uses how the screen is when recording starts — start it while the game is open.\n• Match the frame rate to the game (60 fps game → 60 fps). If the screen runs at 90/120 Hz, recording at 60 fps may look slightly uneven; set the screen to 60 Hz or record at 90 fps.\n• Videos are saved in Movies/PiRecorder.\n• Some games block sound capture; those recordings will be silent.</string>
+</resources>
